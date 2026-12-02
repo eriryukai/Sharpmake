@@ -387,6 +387,10 @@ namespace Sharpmake.Generators.VisualStudio
                 @"      <CompileAs Condition=""'$(Configuration)|$(Platform)'=='[conf.Name]|[platformName]'"">CompileAsCPP</CompileAs>
 ";
 
+                internal const string ProjectFilesSourceCompileAsCppModule =
+                @"      <CompileAs Condition=""'$(Configuration)|$(Platform)'=='[conf.Name]|[platformName]'"">CompileAsCppModule</CompileAs>
+";
+
                 internal const string ProjectFilesSourceCompileAsCLR =
                 @"      <CompileAsManaged Condition=""'$(Configuration)|$(Platform)'=='[conf.Name]|[platformName]'"">true</CompileAsManaged>
 ";
@@ -413,7 +417,13 @@ namespace Sharpmake.Generators.VisualStudio
 
 
                 internal const string ProjectReference =
-@"    <ProjectReference Include=""[include]"">
+@"    <ProjectReference Include=""[include]"">" + ProjectReferenceMetadata;
+
+                internal const string ConditionalProjectReference =
+@"    <ProjectReference Include=""[include]"" Condition=""'$(Configuration)|$(Platform)'=='[conf.Name]|[platformName]'"">" + ProjectReferenceMetadata;
+
+                private const string ProjectReferenceMetadata =
+@"
       <Project>{[projectGUID]}</Project>
       <Name>[projectRefName]</Name>
       <Private>[private]</Private>

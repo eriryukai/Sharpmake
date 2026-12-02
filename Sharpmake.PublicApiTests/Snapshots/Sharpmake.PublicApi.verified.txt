@@ -4701,6 +4701,7 @@ namespace Sharpmake
             public Sharpmake.Strings SourceFilesCompileAsCLRRegex;
             public Sharpmake.Strings SourceFilesCompileAsCPPRegex;
             public Sharpmake.Strings SourceFilesCompileAsCRegex;
+            public Sharpmake.Strings SourceFilesCompileAsCppModule;
             public Sharpmake.Strings SourceFilesCompileAsNonCLRRegex;
             public Sharpmake.Strings SourceFilesCompileAsObjCPPRegex;
             public Sharpmake.Strings SourceFilesCompileAsObjCRegex;
@@ -4751,6 +4752,7 @@ namespace Sharpmake
             public System.Collections.Generic.IEnumerable<string> FastBuildMasterBffList { get; }
             public int FastBuildUnityCount { get; set; }
             public string FastBuildUnityPath { get; set; }
+            public bool ForceProjectReferences { get; set; }
             [System.Diagnostics.DebuggerBrowsable(System.Diagnostics.DebuggerBrowsableState.Never)]
             public Sharpmake.Strings IntellisenseAdditionalCommandLineOptions { get; }
             [System.Diagnostics.DebuggerBrowsable(System.Diagnostics.DebuggerBrowsableState.Never)]

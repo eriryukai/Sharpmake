@@ -569,6 +569,12 @@ namespace Sharpmake
             public bool ExportAdditionalLibrariesEvenForStaticLib = false;
 
             /// <summary>
+            /// Emits project references for a static-library configuration in the Visual Studio generator.
+            /// Set LinkLibraryDependencies to Enable to also link the referenced libraries.
+            /// </summary>
+            public bool ForceProjectReferences { get; set; }
+
+            /// <summary>
             /// Setting this boolean to true forces Sharpmake to bypass the additional dependencies prefix added normally
             /// on libraries (-l{...}, or lib{...}.a).
             /// </summary>
@@ -818,6 +824,12 @@ namespace Sharpmake
             /// Source files that match this regex will be compiled as CPP Files.
             /// </summary>
             public Strings SourceFilesCompileAsCPPRegex = new Strings();
+
+            /// <summary>
+            /// Source files to compile explicitly as C++ module interfaces in Visual Studio.
+            /// Relative paths are resolved against the project's source root.
+            /// </summary>
+            public Strings SourceFilesCompileAsCppModule = new Strings();
 
             /// <summary>
             /// Source files that match this regex will be compiled as ObjC Files.
@@ -2942,6 +2954,7 @@ namespace Sharpmake
                 Util.ResolvePath(Project.SourceRootPath, ref IncludePaths);
                 Util.ResolvePath(Project.SourceRootPath, ref IncludePrivatePaths);
                 Util.ResolvePath(Project.SourceRootPath, ref IncludeSystemPaths);
+                Util.ResolvePath(Project.SourceRootPath, ref SourceFilesCompileAsCppModule);
                 Util.ResolvePath(Project.SourceRootPath, ref PrecompSourceExclude);
                 Util.ResolvePath(Project.SourceRootPath, ref PrecompSourceExcludeFolders);
                 Util.ResolvePath(Project.SourceRootPath, ref ConsumeWinRTExtensions);

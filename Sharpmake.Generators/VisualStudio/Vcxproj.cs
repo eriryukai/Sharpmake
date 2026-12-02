@@ -1073,70 +1073,21 @@ namespace Sharpmake.Generators.VisualStudio
                 CheckReferenceDependenciesConsistency(context);
             }
 
-            bool addDependencies = context.Project.AllowInconsistentDependencies
-                ? context.ProjectConfigurations.Any(c => ConfigurationNeedReferences(c))
-                : ConfigurationNeedReferences(firstConf);
-
-            if (addDependencies)
+            if (context.ProjectConfigurations.Any(ShouldForceProjectReferences))
             {
-                var dependencies = new UniqueList<ProjectDependencyInfo>();
                 foreach (var configuration in context.ProjectConfigurations)
                 {
-                    var configDeps = new UniqueList<Project.Configuration>();
-                    configDeps.AddRange(configuration.ConfigurationDependencies);
-                    configDeps.AddRange(configuration.BuildOrderDependencies);
-                    foreach (var configurationDependency in configDeps)
-                    {
-                        // Ignore projects marked as Export
-                        if (configurationDependency.Project.SharpmakeProjectType == Project.ProjectTypeAttribute.Export)
-                            continue;
-
-                        // Ignore exe and utility outputs
-                        if (configurationDependency.Output == Project.Configuration.OutputType.Exe ||
-                            configurationDependency.Output == Project.Configuration.OutputType.Utility)
-                            continue;
-
-                        // Ignore FastBuild projects if this is already a FastBuild project.
-                        if (configurationDependency.IsFastBuild && fastbuildOnly)
-                            continue;
-
-                        ProjectDependencyInfo depInfo;
-                        depInfo.ProjectFullFileNameWithExtension = configurationDependency.ProjectFullFileNameWithExtension;
-
-                        // If dependency project is marked as [Compile], read the GUID from the project file
-                        depInfo.ProjectGuid = configurationDependency.Project.SharpmakeProjectType == Project.ProjectTypeAttribute.Compile ? ReadGuidFromProjectFile(configurationDependency) : configurationDependency.ProjectGuid;
-
-                        depInfo.ContainsASM = configurationDependency.Project.ContainsASM;
-
-                        dependencies.Add(depInfo);
-                    }
+                    if (ConfigurationNeedReferences(configuration) || ShouldForceProjectReferences(configuration))
+                        WriteNativeProjectReferences(context, projectFilesWriter, new[] { configuration }, configuration, fastbuildOnly, conditionOnConfiguration: true);
                 }
-
-                Options.ExplicitOptions options = context.ProjectConfigurationOptions[firstConf];
-                foreach (var dependencyInfo in dependencies.OrderBy(project => project.ProjectGuid))
-                {
-                    string include = Util.PathGetRelative(context.ProjectDirectory, dependencyInfo.ProjectFullFileNameWithExtension);
-
-                    string backupUseLibraryDependencyInputs = options["UseLibraryDependencyInputs"];
-                    if (dependencyInfo.ContainsASM)
-                    {
-                        // Work around ms-build bug 
-                        // Obj files generated in referenced projects by MASM are not linked automatically when "Use Library Dependency Inputs" is set to true
-                        // https://connect.microsoft.com/VisualStudio/feedback/details/679267/obj-files-generated-in-referenced-projects-by-masm-are-not-linked-automatically-when-use-library-dependency-inputs-is-set-to-true
-                        options["UseLibraryDependencyInputs"] = "false";
-                    }
-
-                    using (projectFilesWriter.Declare("include", include))
-                    using (projectFilesWriter.Declare("projectGUID", dependencyInfo.ProjectGuid))
-                    using (projectFilesWriter.Declare("projectRefName", FileGeneratorUtilities.RemoveLineTag)) // not needed it seems
-                    using (projectFilesWriter.Declare("private", FileGeneratorUtilities.RemoveLineTag)) // TODO: check the conditions for a reference to be private
-                    using (projectFilesWriter.Declare("options", options))
-                    {
-                        projectFilesWriter.Write(Template.Project.ProjectReference);
-                    }
-
-                    options["UseLibraryDependencyInputs"] = backupUseLibraryDependencyInputs;
-                }
+            }
+            else
+            {
+                bool addDependencies = context.Project.AllowInconsistentDependencies
+                    ? context.ProjectConfigurations.Any(ConfigurationNeedReferences)
+                    : ConfigurationNeedReferences(firstConf);
+                if (addDependencies)
+                    WriteNativeProjectReferences(context, projectFilesWriter, context.ProjectConfigurations, firstConf, fastbuildOnly);
             }
 
             if (!projectFilesWriter.IsEmpty())
@@ -1148,6 +1099,86 @@ namespace Sharpmake.Generators.VisualStudio
 
             foreach (var platforms in context.PresentPlatforms.Values)
                 platforms.GeneratePlatformReferences(context, fileGenerator);
+        }
+
+        private void WriteNativeProjectReferences(
+            IVcxprojGenerationContext context,
+            FileGenerator projectFilesWriter,
+            IEnumerable<Project.Configuration> configurations,
+            Project.Configuration referenceConfiguration,
+            bool fastbuildOnly,
+            bool conditionOnConfiguration = false)
+        {
+            string template = conditionOnConfiguration ? Template.Project.ConditionalProjectReference : Template.Project.ProjectReference;
+            string platformName = conditionOnConfiguration
+                ? Util.GetToolchainPlatformString(referenceConfiguration.Platform, referenceConfiguration.Project, referenceConfiguration.Target)
+                : null;
+
+            var dependencies = new UniqueList<ProjectDependencyInfo>();
+            foreach (var configuration in configurations)
+            {
+                var configDeps = new UniqueList<Project.Configuration>();
+                configDeps.AddRange(configuration.ConfigurationDependencies);
+                configDeps.AddRange(configuration.BuildOrderDependencies);
+                foreach (var configurationDependency in configDeps)
+                {
+                    // Ignore projects marked as Export
+                    if (configurationDependency.Project.SharpmakeProjectType == Project.ProjectTypeAttribute.Export)
+                        continue;
+
+                    // Ignore exe and utility outputs
+                    if (configurationDependency.Output == Project.Configuration.OutputType.Exe ||
+                        configurationDependency.Output == Project.Configuration.OutputType.Utility)
+                        continue;
+
+                    // Ignore FastBuild projects if this is already a FastBuild project.
+                    if (configurationDependency.IsFastBuild && fastbuildOnly)
+                        continue;
+
+                    ProjectDependencyInfo depInfo;
+                    depInfo.ProjectFullFileNameWithExtension = configurationDependency.ProjectFullFileNameWithExtension;
+
+                    // If dependency project is marked as [Compile], read the GUID from the project file
+                    depInfo.ProjectGuid = configurationDependency.Project.SharpmakeProjectType == Project.ProjectTypeAttribute.Compile ? ReadGuidFromProjectFile(configurationDependency) : configurationDependency.ProjectGuid;
+
+                    depInfo.ContainsASM = configurationDependency.Project.ContainsASM;
+
+                    dependencies.Add(depInfo);
+                }
+            }
+
+            Options.ExplicitOptions options = context.ProjectConfigurationOptions[referenceConfiguration];
+            string linkLibraryDependencies = options["LinkLibraryDependencies"];
+            if (ShouldForceProjectReferences(referenceConfiguration)
+                && Options.GetObject<Options.Vc.Linker.LinkLibraryDependencies>(referenceConfiguration) != Options.Vc.Linker.LinkLibraryDependencies.Enable)
+                options["LinkLibraryDependencies"] = "false";
+            foreach (var dependencyInfo in dependencies.OrderBy(project => project.ProjectGuid))
+            {
+                string include = Util.PathGetRelative(context.ProjectDirectory, dependencyInfo.ProjectFullFileNameWithExtension);
+
+                string backupUseLibraryDependencyInputs = options["UseLibraryDependencyInputs"];
+                if (dependencyInfo.ContainsASM)
+                {
+                    // Work around ms-build bug
+                    // Obj files generated in referenced projects by MASM are not linked automatically when "Use Library Dependency Inputs" is set to true
+                    // https://connect.microsoft.com/VisualStudio/feedback/details/679267/obj-files-generated-in-referenced-projects-by-masm-are-not-linked-automatically-when-use-library-dependency-inputs-is-set-to-true
+                    options["UseLibraryDependencyInputs"] = "false";
+                }
+
+                using (projectFilesWriter.Declare("include", include))
+                using (projectFilesWriter.Declare("projectGUID", dependencyInfo.ProjectGuid))
+                using (projectFilesWriter.Declare("projectRefName", FileGeneratorUtilities.RemoveLineTag)) // not needed it seems
+                using (projectFilesWriter.Declare("private", FileGeneratorUtilities.RemoveLineTag)) // TODO: check the conditions for a reference to be private
+                using (projectFilesWriter.Declare("options", options))
+                using (projectFilesWriter.Declare("conf", referenceConfiguration))
+                using (projectFilesWriter.Declare("platformName", platformName))
+                {
+                    projectFilesWriter.Write(template);
+                }
+
+                options["UseLibraryDependencyInputs"] = backupUseLibraryDependencyInputs;
+            }
+            options["LinkLibraryDependencies"] = linkLibraryDependencies;
         }
 
         private static void WriteProjectReferencesByPath(IVcxprojGenerationContext context, FileGenerator projectFilesWriter)
@@ -1186,6 +1217,15 @@ namespace Sharpmake.Generators.VisualStudio
             }
         }
 
+
+        private static bool ShouldForceProjectReferences(Project.Configuration conf)
+        {
+            return conf.ForceProjectReferences
+                && conf.Output == Project.Configuration.OutputType.Lib
+                && !conf.IsFastBuild
+                && conf.Target.GetFragment<DevEnv>().IsVisualStudio()
+                && PlatformRegistry.Get<IPlatformDescriptor>(conf.Platform).IsMicrosoftPlatform;
+        }
 
         private static bool ConfigurationNeedReferences(Project.Configuration conf)
         {
@@ -1672,6 +1712,7 @@ namespace Sharpmake.Generators.VisualStudio
                             bool isResourceFileDefine = conf.ResourceFileDefine != string.Empty && file.FileName.EndsWith(".rc", StringComparison.OrdinalIgnoreCase);
                             bool isCompileAsCFile = conf.ResolvedSourceFilesWithCompileAsCOption.Contains(file.FileName);
                             bool isCompileAsCPPFile = conf.ResolvedSourceFilesWithCompileAsCPPOption.Contains(file.FileName);
+                            bool isCompileAsCppModule = conf.SourceFilesCompileAsCppModule.Contains(file.FileName);
                             bool isCompileAsCLRFile = conf.ResolvedSourceFilesWithCompileAsCLROption.Contains(file.FileName);
                             bool isCompileAsNonCLRFile = conf.ResolvedSourceFilesWithCompileAsNonCLROption.Contains(file.FileName);
                             bool objsInSubdirectories = conf.ObjectFileName != null && !isResource;
@@ -1712,6 +1753,7 @@ namespace Sharpmake.Generators.VisualStudio
                                               isResourceFileDefine ||
                                               isCompileAsCFile ||
                                               isCompileAsCPPFile ||
+                                              isCompileAsCppModule ||
                                               isCompileAsNonCLRFile ||
                                               hasExceptionSetting ||
                                               consumeWinRTExtensions ||
@@ -1747,7 +1789,11 @@ namespace Sharpmake.Generators.VisualStudio
                                     }
                                     else
                                     {
-                                        if (isCompileAsCFile)
+                                        if (isCompileAsCppModule)
+                                        {
+                                            fileGenerator.Write(Template.Project.ProjectFilesSourceCompileAsCppModule);
+                                        }
+                                        else if (isCompileAsCFile)
                                         {
                                             fileGenerator.Write(Template.Project.ProjectFilesSourceCompileAsC);
                                         }

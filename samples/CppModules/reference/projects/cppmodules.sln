@@ -1,0 +1,31 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ModuleDemo", "moduledemo.vcxproj", "{AF99007A-1307-061C-2F32-AA1C44554078}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ModuleConsumer", "moduleconsumer.vcxproj", "{96C70970-2CDF-8776-0DD3-39E09DEE92E2}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ModuleProvider", "moduleprovider.vcxproj", "{3C93F94E-25CE-DA2F-3C6D-15C48A6B4E73}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AF99007A-1307-061C-2F32-AA1C44554078}.Debug|x64.ActiveCfg = Debug|x64
+		{AF99007A-1307-061C-2F32-AA1C44554078}.Debug|x64.Build.0 = Debug|x64
+		{AF99007A-1307-061C-2F32-AA1C44554078}.Release|x64.ActiveCfg = Release|x64
+		{AF99007A-1307-061C-2F32-AA1C44554078}.Release|x64.Build.0 = Release|x64
+		{96C70970-2CDF-8776-0DD3-39E09DEE92E2}.Debug|x64.ActiveCfg = Debug|x64
+		{96C70970-2CDF-8776-0DD3-39E09DEE92E2}.Debug|x64.Build.0 = Debug|x64
+		{96C70970-2CDF-8776-0DD3-39E09DEE92E2}.Release|x64.ActiveCfg = Release|x64
+		{96C70970-2CDF-8776-0DD3-39E09DEE92E2}.Release|x64.Build.0 = Release|x64
+		{3C93F94E-25CE-DA2F-3C6D-15C48A6B4E73}.Debug|x64.ActiveCfg = Debug|x64
+		{3C93F94E-25CE-DA2F-3C6D-15C48A6B4E73}.Debug|x64.Build.0 = Debug|x64
+		{3C93F94E-25CE-DA2F-3C6D-15C48A6B4E73}.Release|x64.ActiveCfg = Release|x64
+		{3C93F94E-25CE-DA2F-3C6D-15C48A6B4E73}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -58,6 +58,7 @@ namespace Sharpmake
       <OpenMPSupport>[options.OpenMP]</OpenMPSupport>
       <LanguageStandard_C>[options.LanguageStandard_C]</LanguageStandard_C>
       <LanguageStandard>[options.LanguageStandard]</LanguageStandard>
+      <ScanSourceForModuleDependencies>[options.ScanSourceForModuleDependencies]</ScanSourceForModuleDependencies>
       <ExpandAttributedSource>false</ExpandAttributedSource>
       <AssemblerOutput>NoListing</AssemblerOutput>
       <GenerateXMLDocumentationFiles>[options.GenerateXMLDocumentation]</GenerateXMLDocumentationFiles>

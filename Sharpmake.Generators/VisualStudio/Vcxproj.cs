@@ -356,6 +356,13 @@ namespace Sharpmake.Generators.VisualStudio
                 context.CommandLineOptions = new ProjectOptionsGenerator.VcxprojCmdLineOptions();
 
                 projectOptionsGen.GenerateOptions(context);
+                bool scanModuleDependencies = context.Project.EnableCppModules
+                    && !conf.IsFastBuild
+                    && context.DevelopmentEnvironment.IsVisualStudio()
+                    && context.DevelopmentEnvironment >= DevEnv.vs2022
+                    && PlatformRegistry.Get<IPlatformDescriptor>(conf.Platform).IsMicrosoftPlatform
+                    && !Options.GetObject<Options.Vc.General.PlatformToolset>(conf).IsLLVMToolchain();
+                context.Options["ScanSourceForModuleDependencies"] = scanModuleDependencies ? "true" : FileGeneratorUtilities.RemoveLineTag;
                 platformVcxproj.SelectPreprocessorDefinitionsVcxproj(context);
                 FillIncludeDirectoriesOptions(context);
                 FillLibrariesOptions(context);

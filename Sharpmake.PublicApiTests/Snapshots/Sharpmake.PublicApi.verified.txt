@@ -4450,6 +4450,7 @@ namespace Sharpmake
             "for the case where DeployProject == true)"), false)]
         public bool DeployProject { get; set; }
         public Sharpmake.Project.DeployType DeployProjectType { get; set; }
+        public bool EnableCppModules { get; set; }
         public string FastBuildUnityPath { get; set; }
         public string FullClassName { get; }
         public string GuidReferencePath { get; set; }

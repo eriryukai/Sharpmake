@@ -112,6 +112,12 @@ namespace Sharpmake
         public Strings PreFilterSourceFiles { get { return _preFilterSourceFiles; } }
 
 
+        /// <summary>
+        /// Includes .ixx and .cppm sources and enables module dependency scanning for Visual Studio 2022 or later MSVC projects.
+        /// Set the C++ language standard to C++20 or later in the project configurations.
+        /// </summary>
+        public bool EnableCppModules { get; set; }
+
         public Strings SourceFilesExtensions = new Strings(".cpp", ".c", ".cc", ".h", ".inl", ".hpp", ".hh", ".asm", ".nasm");// All files under SourceRootPath are evaluated, if match found, it will be added to SourceFiles
         public Strings SourceFilesCompileExtensions = new Strings(".cpp", ".cc", ".c", ".asm", ".nasm");         // File that match this regex compile
         public Strings SourceFilesCPPExtensions = new Strings(".cpp", ".cc");
@@ -870,6 +876,14 @@ namespace Sharpmake
 
         internal virtual void ResolveSourceFiles(Builder builder)
         {
+            if (EnableCppModules)
+            {
+                SourceFilesExtensions.Add(".ixx");
+                SourceFilesExtensions.Add(".cppm");
+                SourceFilesCompileExtensions.Add(".ixx");
+                SourceFilesCompileExtensions.Add(".cppm");
+            }
+
             var sourceFilesIncludeRegex = RegexCache.GetCachedRegexes(SourceFilesIncludeRegex);
             var sourceFilesFiltersRegex = RegexCache.GetCachedRegexes(SourceFilesFiltersRegex);
             var sourceFilesExcludeRegex = RegexCache.GetCachedRegexes(SourceFilesExcludeRegex);
